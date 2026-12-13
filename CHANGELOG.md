@@ -1,3 +1,9 @@
+## 4.1.1.0
+
+### Bug fixes
+* Fixed the browser context menu appearing instead of the Power BI context menu when the visual has no Series field. The context menu is now always bound; selection and keyboard interactions remain tied to the Series field.
+* Fixed Format pane settings (Custom gradient colors, Additional settings, Auto-contrast) not being localized: added the missing resource strings to `en-US` and refreshed the `qps-ploc` pseudo-localization resources. Added a test that every localization key used by the Format pane exists in `en-US`.
+
 ## 4.1.0.0
 
 ### New features

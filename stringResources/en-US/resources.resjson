@@ -2,6 +2,7 @@
     "Visual_Category": "Category",
     "Visual_DataLabels": "Data labels",
     "Visual_Description_DisplayAllLabelsAnyway": "Display all labels anyway",
+    "Visual_Description_InvertColorScale": "Reverses the direction of the color gradient",
     "Visual_EnableColorbrewer": "Enable colorbrewer",
     "Visual_FillNullValCell": "Fill by color cells with null value",
     "Visual_Font": "Font",

@@ -39,6 +39,8 @@ import {
 
 import { TextProperties } from "powerbi-visuals-utils-formattingutils/lib/src/interfaces";
 import capabilities from '../capabilities.json';
+import enUSResources from "../stringResources/en-US/resources.resjson";
+import { FormattingSettingsService } from "powerbi-visuals-utils-formattingmodel";
 import { TableHeatMap } from "../src/visual";
 import { ClickEventType, createColorPalette, d3Click, parseColorString, renderTimeout } from "powerbi-visuals-utils-testutils";
 import { ColorHelper } from "powerbi-visuals-utils-colorutils";
@@ -606,6 +608,54 @@ describe("TableHeatmap", () => {
                 });
             });
         }
+    });
+
+    describe("Localization", () => {
+        it("every key used in the format pane exists in the en-US resources", () => {
+            const requestedKeys = new Set<string>();
+            const localizationManager = {
+                getDisplayName: (key: string): string => {
+                    requestedKeys.add(key);
+                    return key;
+                }
+            } as unknown as powerbi.extensibility.ILocalizationManager;
+
+            const service = new FormattingSettingsService(localizationManager);
+            const settingsModel = service.populateFormattingSettingsModel(SettingsModel, dataView);
+            settingsModel.labels.show.value = true;
+            service.buildFormattingModel(settingsModel);
+
+            const enUS = Object.keys(enUSResources);
+            expect(requestedKeys.size).toBeGreaterThan(0);
+            expect(Array.from(requestedKeys).filter((key) => !enUS.includes(key))).toEqual([]);
+        });
+    });
+
+    describe("Context menu tests", () => {
+        const dispatchContextMenu = (target: Element): boolean => {
+            const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+            target.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+
+        const checkCustomContextMenu = (done: DoneFn): void => {
+            const svg = visualBuilder.mainElement!.querySelector("svg")!;
+            const legendRect = visualBuilder.mainElement!.querySelector(".legend rect")!;
+
+            expect(dispatchContextMenu(visualBuilder.rects![0])).toBeTrue();
+            expect(dispatchContextMenu(legendRect)).toBeTrue();
+            expect(dispatchContextMenu(svg)).toBeTrue();
+            done();
+        };
+
+        it("custom context menu is shown when the data has no series", (done) => {
+            visualBuilder.updateRenderTimeout(dataView, () => checkCustomContextMenu(done));
+        });
+
+        it("custom context menu is shown when the data has series", (done) => {
+            dataView = defaultDataViewBuilder.getDataViewWithSeries();
+            visualBuilder.updateRenderTimeout(dataView, () => checkCustomContextMenu(done));
+        });
     });
 
     describe("Keyboard navigation and related aria-attributes tests:", () => {

@@ -67,6 +67,9 @@ export class VisualWebBehavior {
         this.legendItems = options.legendItems;
         this.legendDataPoints = options.legendItems.data();
 
+        this.bindContextMenuEvent(this.selection);
+        this.bindContextMenuEvent(this.clearCatcher);
+
         if (!options.isInteractivitySupported) return;
         
         this.addEventListeners();
@@ -77,9 +80,6 @@ export class VisualWebBehavior {
         this.bindClickEvent(this.selection);
         this.bindClickEvent(this.clearCatcher);
         this.bindClickEventToLegendItems();
-
-        this.bindContextMenuEvent(this.selection);
-        this.bindContextMenuEvent(this.clearCatcher);
 
         this.bindKeyboardEvent(this.selection);
     }
