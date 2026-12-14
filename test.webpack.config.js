@@ -26,6 +26,10 @@ module.exports = {
                 exclude: /node_modules/
             },
             {
+                test: /\.resjson$/,
+                type: 'json'
+            },
+            {
                 test: /\.less$/,
                 use: [
                     {

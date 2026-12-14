@@ -39,6 +39,8 @@ import {
 
 import { TextProperties } from "powerbi-visuals-utils-formattingutils/lib/src/interfaces";
 import capabilities from '../capabilities.json';
+import enUSResources from "../stringResources/en-US/resources.resjson";
+import { FormattingSettingsService } from "powerbi-visuals-utils-formattingmodel";
 import { TableHeatMap } from "../src/visual";
 import { ClickEventType, createColorPalette, d3Click, parseColorString, renderTimeout } from "powerbi-visuals-utils-testutils";
 import { ColorHelper } from "powerbi-visuals-utils-colorutils";
@@ -606,6 +608,65 @@ describe("TableHeatmap", () => {
                 });
             });
         }
+    });
+
+    describe("Localization", () => {
+        it("every key used in the format pane exists in the en-US resources", () => {
+            const requestedKeys = new Set<string>();
+            const localizationManager = {
+                getDisplayName: (key: string): string => {
+                    requestedKeys.add(key);
+                    return key;
+                }
+            } as unknown as powerbi.extensibility.ILocalizationManager;
+
+            const service = new FormattingSettingsService(localizationManager);
+            const settingsModel = service.populateFormattingSettingsModel(SettingsModel, dataView);
+            settingsModel.labels.show.value = true;
+            service.buildFormattingModel(settingsModel);
+
+            const enUS = Object.keys(enUSResources);
+            expect(requestedKeys.size).toBeGreaterThan(0);
+            expect(Array.from(requestedKeys).filter((key) => !enUS.includes(key))).toEqual([]);
+        });
+    });
+
+    describe("Context menu tests", () => {
+        const dispatchContextMenu = (target: Element, clientX: number, clientY: number): boolean => {
+            const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX, clientY });
+            target.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+
+        const checkCustomContextMenu = (done: DoneFn): void => {
+            const showContextMenu = spyOn((visualBuilder as any).visual.selectionManager, "showContextMenu");
+            const svg = visualBuilder.mainElement!.querySelector("svg")!;
+            const legendRect = visualBuilder.mainElement!.querySelector(".legend rect")!;
+
+            expect(dispatchContextMenu(visualBuilder.rects![0], 11, 12)).toBeTrue();
+            expect(showContextMenu).toHaveBeenCalledTimes(1);
+            const [rectIdentity, rectPosition] = showContextMenu.calls.mostRecent().args;
+            expect(Object.keys(rectIdentity as object).length).toBeGreaterThan(0);
+            expect(rectPosition).toEqual({ x: 11, y: 12 });
+
+            expect(dispatchContextMenu(legendRect, 21, 22)).toBeTrue();
+            expect(showContextMenu).toHaveBeenCalledTimes(2);
+            expect(showContextMenu.calls.mostRecent().args[1]).toEqual({ x: 21, y: 22 });
+
+            expect(dispatchContextMenu(svg, 31, 32)).toBeTrue();
+            expect(showContextMenu).toHaveBeenCalledTimes(3);
+            expect(showContextMenu.calls.mostRecent().args).toEqual([{}, { x: 31, y: 32 }]);
+            done();
+        };
+
+        it("custom context menu is shown when the data has no series", (done) => {
+            visualBuilder.updateRenderTimeout(dataView, () => checkCustomContextMenu(done));
+        });
+
+        it("custom context menu is shown when the data has series", (done) => {
+            dataView = defaultDataViewBuilder.getDataViewWithSeries();
+            visualBuilder.updateRenderTimeout(dataView, () => checkCustomContextMenu(done));
+        });
     });
 
     describe("Keyboard navigation and related aria-attributes tests:", () => {
