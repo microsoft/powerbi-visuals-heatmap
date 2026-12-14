@@ -632,19 +632,30 @@ describe("TableHeatmap", () => {
     });
 
     describe("Context menu tests", () => {
-        const dispatchContextMenu = (target: Element): boolean => {
-            const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+        const dispatchContextMenu = (target: Element, clientX: number, clientY: number): boolean => {
+            const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX, clientY });
             target.dispatchEvent(event);
             return event.defaultPrevented;
         };
 
         const checkCustomContextMenu = (done: DoneFn): void => {
+            const showContextMenu = spyOn((visualBuilder as any).visual.selectionManager, "showContextMenu");
             const svg = visualBuilder.mainElement!.querySelector("svg")!;
             const legendRect = visualBuilder.mainElement!.querySelector(".legend rect")!;
 
-            expect(dispatchContextMenu(visualBuilder.rects![0])).toBeTrue();
-            expect(dispatchContextMenu(legendRect)).toBeTrue();
-            expect(dispatchContextMenu(svg)).toBeTrue();
+            expect(dispatchContextMenu(visualBuilder.rects![0], 11, 12)).toBeTrue();
+            expect(showContextMenu).toHaveBeenCalledTimes(1);
+            const [rectIdentity, rectPosition] = showContextMenu.calls.mostRecent().args;
+            expect(Object.keys(rectIdentity as object).length).toBeGreaterThan(0);
+            expect(rectPosition).toEqual({ x: 11, y: 12 });
+
+            expect(dispatchContextMenu(legendRect, 21, 22)).toBeTrue();
+            expect(showContextMenu).toHaveBeenCalledTimes(2);
+            expect(showContextMenu.calls.mostRecent().args[1]).toEqual({ x: 21, y: 22 });
+
+            expect(dispatchContextMenu(svg, 31, 32)).toBeTrue();
+            expect(showContextMenu).toHaveBeenCalledTimes(3);
+            expect(showContextMenu.calls.mostRecent().args).toEqual([{}, { x: 31, y: 32 }]);
             done();
         };
 
